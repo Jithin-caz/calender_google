@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Task Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .dashboard-container {
+            display: none;
+            padding: 20px 0;
+        }
+        
+        .task-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-outline-primary {
+            color: #667eea;
+            border-color: #667eea;
+            border-radius: 20px;
+        }
+        
+        .btn-outline-danger {
+            color: #e74c3c;
+            border-color: #e74c3c;
+            border-radius: 20px;
+        }
+        
+        .form-control {
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+            padding: 12px 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.15);
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .navbar-brand {
+            color: white !important;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .navbar-text, .nav-link {
+            color: white !important;
+        }
+        
+        .welcome-text {
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .task-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .status-active {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-completed {
+            background-color: #cce7ff;
+            color: #004085;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #dee2e6;
+        }
+
+        .alert {
+            border-radius: 15px;
+        }
+
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="login-container">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-5 col-md-7">
+                    <div class="glass-card p-5">
+                        <div class="text-center mb-4">
+                            <i class="fas fa-calendar-alt fa-4x text-white mb-3"></i>
+                            <h1 class="text-white fw-bold">Migo Tasks</h1>
+                            <p class="text-white-50">Manage your tasks and sync with Google Calendar</p>
+                        </div>
+                        
+                        <div class="text-center">
+                            <button class="btn btn-primary btn-lg" onclick="login()" id="loginBtn">
+                                <i class="fab fa-google me-2"></i>
+                                Sign in with Google
+                            </button>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <small class="text-white-50">
+                                Secure OAuth authentication<br>
+                                No passwords stored
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="dashboard-container">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg fixed-top">
+            <div class="container">
+                <a class="navbar-brand" href="#">
+                    <i class="fas fa-calendar-alt me-2"></i>Migo Tasks
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <span class="navbar-text me-3">
+                        <i class="fas fa-user me-1"></i>
+                        Hello, <span id="userName">User</span>!
+                    </span>
+                    <a class="nav-link" href="#" onclick="logout()">
+                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="container" style="margin-top: 80px;">
+            <div class="welcome-text">
+                <h2>Manage Your Tasks</h2>
+                <p>Create, edit, and sync tasks with your Google Calendar</p>
+            </div>
+
+            <div class="row">
+                <!-- Add Task Form -->
+                <div class="col-lg-4">
+                    <div class="glass-card p-4 mb-4">
+                        <h5 class="text-white mb-4">
+                            <i class="fas fa-plus-circle me-2"></i>
+                            <span id="formTitle">Add New Task</span>
+                        </h5>
+                        
+                        <form id="taskForm">
+                            <div class="mb-3">
+                                <label class="form-label text-white">
+                                    <i class="fas fa-heading me-1"></i>Title *
+                                </label>
+                                <input type="text" class="form-control" id="title" required placeholder="Enter task title">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-white">
+                                    <i class="fas fa-align-left me-1"></i>Description
+                                </label>
+                                <textarea class="form-control" id="description" rows="3" placeholder="Task description (optional)"></textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-white">
+                                    <i class="fas fa-calendar-plus me-1"></i>Start Date/Time *
+                                </label>
+                                <input type="datetime-local" class="form-control" id="startDateTime" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-white">
+                                    <i class="fas fa-calendar-check me-1"></i>End Date/Time *
+                                </label>
+                                <input type="datetime-local" class="form-control" id="endDateTime" required>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label text-white">
+                                    <i class="fas fa-map-marker-alt me-1"></i>Location
+                                </label>
+                                <input type="text" class="form-control" id="location" placeholder="Meeting location (optional)">
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100 mb-2" id="submitBtn">
+                                <i class="fas fa-plus me-2"></i>Add Task
+                            </button>
+                            
+                            <button type="button" class="btn btn-outline-light w-100 d-none" id="cancelBtn" onclick="resetForm()">
+                                <i class="fas fa-times me-2"></i>Cancel Edit
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tasks List -->
+                <div class="col-lg-8">
+                    <div class="glass-card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="text-white mb-0">
+                                <i class="fas fa-list me-2"></i>Your Tasks
+                            </h5>
+                            <button class="btn btn-outline-light btn-sm" onclick="loadTasks()" id="refreshBtn">
+                                <i class="fas fa-sync-alt me-1"></i>Refresh
+                            </button>
+                        </div>
+                        
+                        <div id="tasksContainer">
+                            <div class="loading">
+                                <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+                                <p>Loading your tasks...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Configuration - Update this with your actual backend URL
+        const API_BASE_URL = 'http://127.0.0.1:5000'; // Your Flask backend URL
+        
+        // Global variables
+        let currentUser = null;
+        let editingTaskId = null;
+        let tasks = [];
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+            
+            // Form submission
+            document.getElementById('taskForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (editingTaskId) {
+                    updateTask();
+                } else {
+                    createTask();
+                }
+            });
+
+            // Set default datetime values
+            setDefaultDateTimes();
+        });
+
+        function setDefaultDateTimes() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('startDateTime').value = now.toISOString().slice(0, 16);
+            
+            const later = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour later
+            document.getElementById('endDateTime').value = later.toISOString().slice(0, 16);
+        }
+
+        // Authentication functions
+        async function checkAuthStatus() {
+            try {
+                // --- CORRECTED THIS LINE --- to match the backend endpoint
+                const response = await fetch(`${API_BASE_URL}/api/user`, {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const user = await response.json();
+                    currentUser = user;
+                    showDashboard();
+                } else {
+                    showLogin();
+                }
+            } catch (error) {
+                console.error('Error checking auth status:', error);
+                showLogin();
+            }
+        }
+
+        function login() {
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2" role="status"></div>Signing in...';
+            
+            // Redirect to Flask OAuth endpoint
+            window.location.href = `${API_BASE_URL}/auth/login`;
+        }
+
+        async function logout() {
+            try {
+                await fetch(`${API_BASE_URL}/auth/logout`, {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                currentUser = null;
+                tasks = [];
+                showLogin();
+                showAlert('Successfully logged out!', 'info');
+            } catch (error) {
+                console.error('Logout error:', error);
+                showAlert('Error during logout', 'danger');
+            }
+        }
+
+        function showLogin() {
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('dashboardPage').style.display = 'none';
+            
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.disabled = false;
+            loginBtn.innerHTML = '<i class="fab fa-google me-2"></i>Sign in with Google';
+        }
+
+        function showDashboard() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('dashboardPage').style.display = 'block';
+            document.getElementById('userName').textContent = currentUser.name || currentUser.email;
+            loadTasks();
+        }
+
+        // Task management functions
+        async function loadTasks() {
+            const refreshBtn = document.getElementById('refreshBtn');
+            const originalContent = refreshBtn.innerHTML;
+            refreshBtn.disabled = true;
+            refreshBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-1" role="status"></div>Loading...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/tasks`, {
+                    method: 'GET',
+                    credentials: 'include',
+                });
+
+                if (response.ok) {
+                    tasks = await response.json();
+                    displayTasks();
+                } else if (response.status === 401) {
+                    showLogin();
+                    showAlert('Session expired. Please log in again.', 'warning');
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                document.getElementById('tasksContainer').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Failed to load tasks. Please check your connection.
+                    </div>
+                `;
+            } finally {
+                refreshBtn.disabled = false;
+                refreshBtn.innerHTML = originalContent;
+            }
+        }
+
+        function displayTasks() {
+            const container = document.getElementById('tasksContainer');
+            
+            if (tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-calendar-times"></i>
+                        <h5>No tasks found</h5>
+                        <p>Create your first task to get started!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const tasksHtml = tasks.map(task => {
+                const startDate = new Date(task.start_datetime);
+                const endDate = new Date(task.end_datetime);
+                const statusClass = task.status === 'completed' ? 'status-completed' : 'status-active';
+                
+                return `
+                    <div class="task-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <h6 class="card-title mb-0 me-2">${escapeHtml(task.title)}</h6>
+                                        <span class="task-status ${statusClass}">${task.status}</span>
+                                        ${task.google_event_id ? '<i class="fas fa-check-circle text-success ms-2" title="Synced with Google Calendar"></i>' : ''}
+                                    </div>
+                                    
+                                    ${task.description ? `<p class="card-text text-muted mb-2">${escapeHtml(task.description)}</p>` : ''}
+                                    
+                                    <div class="small text-muted">
+                                        <div class="mb-1">
+                                            <i class="fas fa-clock me-1"></i>
+                                            <strong>Start:</strong> ${startDate.toLocaleString()}
+                                        </div>
+                                        <div class="mb-1">
+                                            <i class="fas fa-clock me-1"></i>
+                                            <strong>End:</strong> ${endDate.toLocaleString()}
+                                        </div>
+                                        ${task.location ? `
+                                            <div>
+                                                <i class="fas fa-map-marker-alt me-1"></i>
+                                                <strong>Location:</strong> ${escapeHtml(task.location)}
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                                
+                                <div class="btn-group-vertical ms-3">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="editTask(${task.id})">
+                                        <i class="fas fa-edit me-1"></i>Edit
+                                    </button>
+                                    <button class="btn btn-outline-danger btn-sm mt-1" onclick="deleteTask(${task.id})">
+                                        <i class="fas fa-trash me-1"></i>Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = tasksHtml;
+        }
+
+        async function createTask() {
+            const taskData = getFormData();
+            if (!taskData) return;
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalContent = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2" role="status"></div>Creating...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/tasks`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(taskData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showAlert('Task created successfully and synced to Google Calendar.', 'success');
+                    resetForm();
+                    loadTasks();
+                } else {
+                    throw new Error(result.error || `HTTP ${response.status}`);
+                }
+            } catch (error) {
+                console.error('Error creating task:', error);
+                showAlert(`Failed to create task: ${error.message}`, 'danger');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalContent;
+            }
+        }
+
+        function editTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            editingTaskId = taskId;
+            fillForm(task);
+            
+            document.getElementById('formTitle').textContent = 'Edit Task';
+            document.getElementById('submitBtn').innerHTML = '<i class="fas fa-save me-2"></i>Update Task';
+            document.getElementById('cancelBtn').classList.remove('d-none');
+            
+            document.querySelector('#taskForm').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function updateTask() {
+            const taskData = getFormData();
+            if (!taskData) return;
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalContent = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2" role="status"></div>Updating...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/tasks/${editingTaskId}`, {
+                    method: 'PUT',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(taskData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showAlert('Task updated successfully and synced to Google Calendar.', 'success');
+                    resetForm();
+                    loadTasks();
+                } else {
+                    throw new Error(result.error || `HTTP ${response.status}`);
+                }
+            } catch (error) {
+                console.error('Error updating task:', error);
+                showAlert(`Failed to update task: ${error.message}`, 'danger');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalContent;
+            }
+        }
+
+        async function deleteTask(taskId) {
+            if (!confirm('Are you sure you want to delete this task? This will also remove it from your Google Calendar.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showAlert('Task deleted successfully!', 'success');
+                    loadTasks();
+                } else {
+                    throw new Error(result.error || `HTTP ${response.status}`);
+                }
+            } catch (error) {
+                console.error('Error deleting task:', error);
+                showAlert(`Failed to delete task: ${error.message}`, 'danger');
+            }
+        }
+
+        function getFormData() {
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const startDateTime = document.getElementById('startDateTime').value;
+            const endDateTime = document.getElementById('endDateTime').value;
+            const location = document.getElementById('location').value.trim();
+
+            if (!title || !startDateTime || !endDateTime) {
+                showAlert('Please fill in all required fields.', 'warning');
+                return null;
+            }
+
+            if (new Date(startDateTime) >= new Date(endDateTime)) {
+                showAlert('End time must be after start time.', 'warning');
+                return null;
+            }
+
+            return {
+                title,
+                description,
+                start_datetime: new Date(startDateTime).toISOString(),
+                end_datetime: new Date(endDateTime).toISOString(),
+                location,
+                status: 'active' // Default status
+            };
+        }
+
+        function fillForm(task) {
+            document.getElementById('title').value = task.title;
+            document.getElementById('description').value = task.description || '';
+            document.getElementById('startDateTime').value = formatDateForInput(new Date(task.start_datetime));
+            document.getElementById('endDateTime').value = formatDateForInput(new Date(task.end_datetime));
+            document.getElementById('location').value = task.location || '';
+        }
+
+        function formatDateForInput(date) {
+            const offset = date.getTimezoneOffset();
+            const localDate = new Date(date.getTime() - (offset * 60000));
+            return localDate.toISOString().slice(0, 16);
+        }
+
+        function resetForm() {
+            document.getElementById('taskForm').reset();
+            editingTaskId = null;
+            
+            document.getElementById('formTitle').textContent = 'Add New Task';
+            document.getElementById('submitBtn').innerHTML = '<i class="fas fa-plus me-2"></i>Add Task';
+            document.getElementById('cancelBtn').classList.add('d-none');
+            
+            setDefaultDateTimes();
+        }
+
+        function showAlert(message, type) {
+            const existingAlert = document.querySelector('.toast-alert');
+            if(existingAlert) existingAlert.remove();
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed toast-alert`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+            alertDiv.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if(alertDiv.parentNode) new bootstrap.Alert(alertDiv).close();
+            }, 5000);
+        }
+
+        function escapeHtml(text) {
+            if (text === null || typeof text === 'undefined') return '';
+            const map = {'&': '&amp;','<': '&lt;','>': '&gt;','"': '&quot;',"'": '&#039;'};
+            return text.toString().replace(/[&<>"']/g, m => map[m]);
+        }
+
+    </script>
+</body>
+</html>
+
